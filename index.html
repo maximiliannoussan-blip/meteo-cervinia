@@ -271,7 +271,7 @@ function dmxWind(opts) {
     '*{box-sizing:border-box;min-width:0}' +
     '.mono,.n{font-family:' + MONO + ';font-variant-numeric:tabular-nums}' +
     '.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:max(12px,env(safe-area-inset-top)) 20px 12px;background:rgba(5,8,13,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid #12202e}' +
-    '.brand{font-family:' + MONO + ';font-weight:700;font-size:14px;letter-spacing:.08em;color:#fff;display:flex;align-items:center;gap:10px}' +
+    '.brand{font-family:' + MONO + ';font-weight:700;font-size:14px;letter-spacing:.08em;color:#fff;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}' +
     '.brand .sl{color:#22d3ee}.brand .dim{color:#6b7f95;font-weight:500}' +
     '.live{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#34d399;border:1px solid rgba(52,211,153,.35);border-radius:3px;padding:2px 7px;letter-spacing:.12em}' +
     '.live i{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;animation:pl 1.6s ease-in-out infinite}' +
@@ -351,6 +351,22 @@ function dmxWind(opts) {
     '.pinfo{display:flex;flex-wrap:wrap;gap:6px 22px;padding:2px 2px 8px;font-family:' + MONO + ';font-size:12.5px;color:#8ba0b6}.pinfo b{color:#fff;font-weight:600}' +
     // forecast
     '.fcw{overflow-x:auto}' +
+    '.fdl{padding:6px 8px 10px}.fdd{border:1px solid #12202e;border-radius:7px;margin:7px 0;background:linear-gradient(180deg,#0a121c,#070c13);overflow:hidden;transition:border-color .25s,box-shadow .25s;animation:fdin .5s both;animation-delay:calc(var(--i,0)*70ms)}' +
+    '.fdd.today{border-color:rgba(34,211,238,.4)}.fdd.open{border-color:rgba(34,211,238,.65);box-shadow:0 0 0 1px rgba(34,211,238,.15),0 10px 30px rgba(0,0,0,.35)}' +
+    '.fdh{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:46px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto 16px;align-items:center;gap:10px;padding:11px 12px;cursor:pointer}.fdh:focus-visible{outline:2px solid #22d3ee;outline-offset:-2px}.fdh:hover{background:rgba(34,211,238,.035)}' +
+    '.fdi svg{display:block}.fdn b{display:block;font:650 16.5px -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;color:#fff}.fdn em{display:block;font-style:normal;font:11.5px ' + MONO + ';color:#6b7f95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.fdt{font:600 16px ' + MONO + ';white-space:nowrap}.fdt .fdk{display:block;font:400 10px ' + MONO + ';letter-spacing:.1em;color:#5b6b7e;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis}.fdt .sep{color:#3b4a5c;margin:0 2px}' +
+    '.fds{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}.fdsn{font:700 17px ' + MONO + ';color:#bae6fd}.fdsn.big{color:#fff;text-shadow:0 0 14px rgba(125,211,252,.85)}.fds small{font-size:10px;margin-left:2px;color:#7dd3fc}' +
+    '.fdrn{font:600 14px ' + MONO + ';color:#93c5fd}.fdnn{font:11px ' + MONO + ';color:#3b4a5c}' +
+    '.fdtag{font:700 9.5px ' + MONO + ';letter-spacing:.14em;padding:2px 6px;border-radius:3px}.fdtag.sn{background:rgba(125,211,252,.15);color:#7dd3fc}.fdtag.pw{background:linear-gradient(90deg,#22d3ee,#a78bfa);color:#031016;animation:pwg 1.8s ease-in-out infinite}' +
+    '.fdc{width:10px;height:10px;border-right:2px solid #5b6b7e;border-bottom:2px solid #5b6b7e;transform:rotate(45deg);transition:transform .3s,border-color .3s;margin-top:-5px}.fdd.open .fdc{transform:rotate(225deg);margin-top:5px;border-color:#22d3ee}' +
+    '.fdb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1)}.fdd.open .fdb{grid-template-rows:1fr}.fdin{overflow:hidden;min-height:0}' +
+    '.fdr{display:grid;grid-template-columns:minmax(0,1.4fr) 28px 42px minmax(60px,1.6fr) 42px 66px;align-items:center;gap:8px;padding:7px 14px;border-top:1px solid #0e1924;font:13.5px ' + MONO + ';font-variant-numeric:tabular-nums}.fdd.open .fdr{animation:fdin .35s both}' +
+    '.fdrn2{font:600 13.5px -apple-system,BlinkMacSystemFont,sans-serif;color:#eef5fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fdrn2 small{display:block;font:10.5px ' + MONO + ';color:#5b6b7e;font-weight:400}' +
+    '.fdri svg{display:block}.fdrt{text-align:center;font-weight:600}.fdbar{position:relative;height:6px;border-radius:3px;background:#0f1a26}.fdbar b{position:absolute;top:0;bottom:0;border-radius:3px}.fdbar .z{position:absolute;top:-3px;bottom:-3px;width:1px;background:rgba(34,211,238,.6)}' +
+    '.fdrp{text-align:right}.fdrp .s{color:#bae6fd}.fdrp .r{color:#93c5fd}.fdrp .n{color:#3b4a5c;font-weight:400}.fdg{padding:9px 14px 4px;font:10px ' + MONO + ';letter-spacing:.2em;color:#22d3ee;border-top:1px solid #0e1924}' +
+    '@keyframes fdin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes pwg{50%{filter:brightness(1.35)}}' +
+    '.fdrn2 .sh{display:none}@media (max-width:640px){.fdh{grid-template-columns:40px minmax(0,1fr) auto auto 14px;gap:8px;padding:10px}.fdt.hi{display:none}.fdn b{font-size:15.5px}.fdr{grid-template-columns:minmax(0,1.7fr) 22px 30px minmax(28px,1fr) 30px 46px;gap:5px;padding:7px 10px;font-size:12.5px}.fdrn2{font-size:12.5px}.fdrn2 .lg{display:none}.fdrn2 .sh{display:inline}}' +
     '.fct{width:100%;border-collapse:collapse;font-family:' + MONO + ';font-variant-numeric:tabular-nums}' +
     '.fct th{font-size:9.5px;letter-spacing:.14em;color:#5b6b7e;text-transform:uppercase;font-weight:500;padding:8px 8px;text-align:center;border-bottom:1px solid #12202e;white-space:nowrap}' +
     '.fct th:first-child{text-align:left;padding-left:14px}.fct th.td{color:#22d3ee}' +
@@ -726,35 +742,77 @@ function dmxWind(opts) {
     return '<svg width="24" height="24" viewBox="0 0 24 24"><title>' + esc(c || '') + '</title>' + body + '</svg>';
   }
 
+  var fcOpen = null;
+  var FCIT = [[/thunder|storm/, 'temporale'], [/snow.?shower/, 'rovesci di neve'], [/sleet/, 'neve e pioggia'], [/snow/, 'neve'], [/shower/, 'rovesci'], [/drizzle/, 'pioviggine'], [/rain/, 'pioggia'], [/fog|mist|haze/, 'nebbia'], [/few|mostly.?sunny/, 'poco nuvoloso'], [/partly|scatter|broken/, 'parz. nuvoloso'], [/overcast/, 'coperto'], [/cloud/, 'nuvoloso'], [/clear|sunny|sun/, 'sereno']];
+  function itCond(c) { var k = String(c || '').toLowerCase(); for (var i = 0; i < FCIT.length; i++) if (FCIT[i][0].test(k)) return FCIT[i][1]; return k.replace(/[_-]/g, ' '); }
   function forecast() {
     if (!fcData.length) return '<div class="ph" style="border:0">previsioni non disponibili</div>';
     var dates = {};
-    fcData.forEach(function (s) { s.days.forEach(function (d) { if (d.date) dates[d.date] = 1; }); });
+    fcData.forEach(function (s) { s.days.forEach(function (d) { if (d.date) dates[String(d.date).slice(0, 10)] = 1; }); });
     var ds = Object.keys(dates).sort().slice(0, 6);
     var now = new Date(), today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
-    var head = '<tr><th>Stazione</th>' + ds.map(function (d) {
-      var p = String(d).slice(0, 10).split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
-      var lab = isNaN(dt) ? esc(d) : (String(d).slice(0, 10) === today ? 'oggi' : dt.toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '')) + ' ' + dt.getDate();
-      return '<th class="' + (String(d).slice(0, 10) === today ? 'td' : '') + '">' + lab + '</th>';
-    }).join('') + '</tr>';
+    if (fcOpen == null) fcOpen = {}, fcOpen[ds[0]] = 1;
     var rows = fcData.map(function (s, i) { var g = groupMeta[s.id]; return { s: s, gi: g ? g.gi : 999, si: g ? g.si : i, gn: g ? g.name : '' }; });
     rows.sort(function (a, b) { return a.gi - b.gi || a.si - b.si; });
-    var body = '', cur = null;
-    rows.forEach(function (o) {
-      if (o.gn !== cur) { cur = o.gn; if (cur) body += '<tr class="g"><td colspan="' + (ds.length + 1) + '">' + esc(cur) + '</td></tr>'; }
-      var byd = {}; o.s.days.forEach(function (d) { byd[d.date] = d; });
-      body += '<tr><td>' + esc(o.s.name) + '<span>' + fmtAlt(o.s.alt) + ' m</span></td>' + ds.map(function (k) {
-        var d = byd[k]; if (!d) return '<td class="dim">—</td>';
+    var dayOf = function (s, k) { for (var i = 0; i < s.days.length; i++) if (String(s.days[i].date).slice(0, 10) === k) return s.days[i]; return null; };
+    var low = rows.reduce(function (b, o) { return !b || (o.s.alt != null && o.s.alt < b.s.alt) ? o : b; }, null);
+    var high = rows.reduce(function (b, o) { return !b || (o.s.alt != null && o.s.alt > b.s.alt) ? o : b; }, null);
+    var town = rows.filter(function (o) { return /^cervinia$/i.test(o.s.name); })[0] || low;
+    var gmin = 99, gmax = -99;
+    rows.forEach(function (o) { ds.forEach(function (k) { var d = dayOf(o.s, k); if (!d) return; var a = num(d.temperatureMin), b = num(d.temperatureMax); if (a != null) gmin = Math.min(gmin, a); if (b != null) gmax = Math.max(gmax, b); }); });
+    if (gmin > gmax) { gmin = -10; gmax = 5; }
+    gmin = Math.floor(gmin) - 1; gmax = Math.ceil(gmax) + 1;
+    var pos = function (t) { return Math.max(0, Math.min(100, (t - gmin) / (gmax - gmin) * 100)); };
+    var bar = function (a, b) {
+      if (a == null || b == null) return '<div class="fdbar"></div>';
+      var z = gmin < 0 && gmax > 0 ? '<i class="z" style="left:' + pos(0).toFixed(1) + '%"></i>' : '';
+      return '<div class="fdbar">' + z + '<b style="left:' + pos(a).toFixed(1) + '%;width:' + Math.max(3, pos(b) - pos(a)).toFixed(1) + '%;background:linear-gradient(90deg,' + tcol(a) + ',' + tcol(b) + ')"></b></div>';
+    };
+    var lab = function (k) {
+      var p = k.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+      if (isNaN(dt)) return { a: esc(k), b: '' };
+      return { a: k === today ? 'Oggi' : dt.toLocaleDateString('it-IT', { weekday: 'long' }).replace(/^./, function (c) { return c.toUpperCase(); }), b: dt.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) };
+    };
+    var out = '<div class="fdl">';
+    ds.forEach(function (k, idx) {
+      var L = lab(k), dT = dayOf(town.s, k), dH = dayOf(high.s, k);
+      var snowMax = 0, rainMax = 0, conds = {};
+      rows.forEach(function (o) { var d = dayOf(o.s, k); if (!d) return; snowMax = Math.max(snowMax, num(d.snowCm) || 0); rainMax = Math.max(rainMax, num(d.rainMm) || 0); if (d.condition) conds[d.condition] = (conds[d.condition] || 0) + 1; });
+      var cond = (dT && dT.condition) || Object.keys(conds).sort(function (a, b) { return conds[b] - conds[a]; })[0];
+      var open = !!fcOpen[k];
+      var tag = snowMax >= 20 ? '<span class="fdtag pw">POWDER DAY</span>' : snowMax >= 5 ? '<span class="fdtag sn">NEVE</span>' : '';
+      out += '<div class="fdd' + (open ? ' open' : '') + (k === today ? ' today' : '') + '" style="--i:' + idx + '">' +
+        '<button class="fdh" data-day="' + esc(k) + '" aria-expanded="' + open + '">' +
+        '<span class="fdi">' + icon(cond).replace('width="24" height="24"', 'width="40" height="40"') + '</span>' +
+        '<span class="fdn"><b>' + L.a + '</b><em>' + L.b + (cond ? ' · ' + esc(itCond(cond)) : '') + '</em></span>' +
+        '<span class="fdt"><span class="fdk">' + esc(short(town.s.name)) + '</span>' + (dT ? '<span style="color:' + tcol(num(dT.temperatureMin)) + '">' + rk(num(dT.temperatureMin)) + '°</span><span class="sep">/</span><span style="color:' + tcol(num(dT.temperatureMax)) + '">' + rk(num(dT.temperatureMax)) + '°</span>' : '—') + '</span>' +
+        '<span class="fdt hi"><span class="fdk">' + esc(short(high.s.name)) + ' ' + fmtAlt(high.s.alt) + '</span>' + (dH ? '<span style="color:' + tcol(num(dH.temperatureMin)) + '">' + rk(num(dH.temperatureMin)) + '°</span><span class="sep">/</span><span style="color:' + tcol(num(dH.temperatureMax)) + '">' + rk(num(dH.temperatureMax)) + '°</span>' : '—') + '</span>' +
+        '<span class="fds">' + (snowMax > 0 ? '<span class="fdsn' + (snowMax >= 5 ? ' big' : '') + '">❄ ' + (snowMax < 1 ? '&lt;1' : Math.round(snowMax)) + '<small>cm</small></span>' : rainMax > 0 ? '<span class="fdrn">💧 ' + rainMax.toFixed(1) + '<small>mm</small></span>' : '<span class="fdnn">asciutto</span>') + tag + '</span>' +
+        '<span class="fdc" aria-hidden="true"></span></button>' +
+        '<div class="fdb"><div class="fdin">';
+      var cur = null;
+      rows.forEach(function (o) {
+        var d = dayOf(o.s, k); if (!d) return;
+        if (o.gn !== cur) { cur = o.gn; if (cur) out += '<div class="fdg">' + esc(cur) + '</div>'; }
         var tn = num(d.temperatureMin), tx = num(d.temperatureMax), sc = num(d.snowCm), rm = num(d.rainMm);
-        var pr = [];
-        if (sc != null && sc > 0) pr.push('<span class="fp">' + (sc < 1 ? '&lt;1' : Math.round(sc)) + ' cm</span>');
-        if (rm != null && rm > 0 && !(sc >= 1)) pr.push('<span class="fp rn">' + rm.toFixed(1) + ' mm</span>');
-        return '<td><div class="fc">' + icon(d.condition) +
-          '<span class="ft"><span style="color:' + tcol(tn) + '">' + rk(tn) + '°</span><span class="sep">/</span><span style="color:' + tcol(tx) + '">' + rk(tx) + '°</span></span>' +
-          (pr.length ? pr.join('') : '<span class="fp nn">—</span>') + '</div></td>';
-      }).join('') + '</tr>';
+        out += '<div class="fdr"><span class="fdrn2"><span class="lg">' + esc(o.s.name) + '</span><span class="sh">' + esc(short(o.s.name)) + '</span><small>' + fmtAlt(o.s.alt) + ' m</small></span>' +
+          '<span class="fdri">' + icon(d.condition) + '</span>' +
+          '<span class="fdrt" style="color:' + tcol(tn) + '">' + rk(tn) + '°</span>' + bar(tn, tx) + '<span class="fdrt" style="color:' + tcol(tx) + '">' + rk(tx) + '°</span>' +
+          '<span class="fdrp">' + (sc != null && sc > 0 ? '<b class="s">' + (sc < 1 ? '&lt;1' : Math.round(sc)) + ' cm</b>' : rm != null && rm > 0 ? '<b class="r">' + rm.toFixed(1) + ' mm</b>' : '<b class="n">—</b>') + '</span></div>';
+      });
+      out += '</div></div></div>';
     });
-    return '<table class="fct"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+    out += '</div>';
+    if (!$('fc')._fdl) {
+      $('fc')._fdl = true;
+      $('fc').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('.fdh') : null; if (!b) return;
+        var k = b.getAttribute('data-day'), dd = b.parentNode, op = !dd.classList.contains('open');
+        dd.classList.toggle('open', op); b.setAttribute('aria-expanded', String(op));
+        if (op) fcOpen[k] = 1; else delete fcOpen[k];
+      });
+    }
+    return out;
   }
 
   var AVC = { 1: '#34d399', 2: '#facc15', 3: '#ff9f1a', 4: '#ff4d4d', 5: '#ff2d55' };
