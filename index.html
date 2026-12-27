@@ -2006,7 +2006,7 @@ window.MCMWind = (function () {
 
   async function enter(cred) {
     let payload;
-    try { payload = await fetchPayload(); } catch (e) { return gate('Dati non raggiungibili ora (' + e.message + '). Riprova tra poco.'); }
+    try { payload = await fetchPayload(); } catch (e) { return gate(/404/.test(e.message) ? 'Il servizio non è ancora attivo: i dati meteo non sono ancora stati pubblicati. Riprova più tardi.' : 'Dati non raggiungibili ora (' + e.message + '). Riprova tra poco.'); }
     if (payload.closed) { closedSheet(); return; }
     try { ck = await MCMPub.codeKey(cred.code, payload.salt); } catch (e) { return gate('Questo browser non supporta la verifica del codice.'); }
     const snap = await MCMPub.open(payload, ck);
