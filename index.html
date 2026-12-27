@@ -358,6 +358,8 @@ function dmxWind(opts) {
     '.wtp{font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;color:#eef5fc}.wtp i{display:block;font:normal 11px ' + MONO + ';color:#5b6b7e}' +
     '.wtc{display:flex;flex-direction:column;align-items:center;gap:1px;background:#0b131d;border:1px solid #14222f;border-left:3px solid var(--c,#1c2c3e);border-radius:5px;padding:6px 4px}.wtc b{font:700 18px ' + MONO + '}.wtc i{font-style:normal;font:10.5px ' + MONO + ';color:#8ba0b6;white-space:nowrap}.wtc.dim{color:#3b4a5c}' +
     '.wtf{margin-top:10px;font:10.5px ' + MONO + ';color:#5b6b7e}.fdw{font-style:normal;font-weight:600}.wthd em,.wtc em{font-style:normal}.wthd .sh{display:none}' +
+    '.fdn b.fdbx{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}.fdwc{display:inline-flex;align-items:center;gap:3px;font:600 12.5px ' + MONO + ';color:var(--c);border:1px solid var(--c);border-radius:999px;padding:1px 8px 1px 5px;background:rgba(0,0,0,.25);white-space:nowrap}.fdwc b{font-weight:700;font-size:13.5px}.fdwc small{font-size:10px;opacity:.8}.fdwc i{font-style:normal;margin-left:3px;color:#dbe7f3}.fdwc.lv-ok{border-color:rgba(125,211,252,.35)}.fdwc.lv-red{box-shadow:0 0 10px rgba(255,77,77,.35)}' +
+    '.fdwm{display:none}@media (max-width:640px){.fdbx .fdwc{display:none}.fdwm{grid-column:2/-1;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-4px;font:11.5px ' + MONO + ';color:#cfe3f5;border-left:3px solid var(--c);padding:3px 8px;border-radius:4px;background:rgba(0,0,0,.25)}.fdwm b{color:var(--c);font-weight:700}.fdwm .war{margin:-2px 5px 0 0}.fdwm.lv-ok{border-left-color:rgba(125,211,252,.5)}}' +
     '@media (max-width:640px){.wtm{margin:14px 10px 0;padding:12px}.wtt{font-size:19px}.wtbig{font-size:32px}.wtr{grid-template-columns:minmax(0,.95fr) repeat(4,minmax(0,1fr));gap:4px}.wtc{padding:5px 2px}.wtc b{font-size:16px}.wtc i{font-size:10px}.wtc .md{display:none}.wthd .lg{display:none}.wthd .sh{display:inline}.wthd span{font-size:9.5px}.wtp{font-size:12px;overflow-wrap:anywhere}.wtp i{font-size:10px}}' +
     '.fdl{padding:6px 8px 10px}.fdd{border:1px solid #12202e;border-radius:7px;margin:7px 0;background:linear-gradient(180deg,#0a121c,#070c13);overflow:hidden;transition:border-color .25s,box-shadow .25s;animation:fdin .5s both;animation-delay:calc(var(--i,0)*70ms)}' +
     '.fdd.today{border-color:rgba(34,211,238,.4)}.fdd.open{border-color:rgba(34,211,238,.65);box-shadow:0 0 0 1px rgba(34,211,238,.15),0 10px 30px rgba(0,0,0,.35)}' +
@@ -793,11 +795,11 @@ function dmxWind(opts) {
       out += '<div class="fdd' + (open ? ' open' : '') + (k === today ? ' today' : '') + '" style="--i:' + idx + '">' +
         '<button class="fdh" data-day="' + esc(k) + '" aria-expanded="' + open + '">' +
         '<span class="fdi">' + icon(cond).replace('width="24" height="24"', 'width="40" height="40"') + '</span>' +
-        '<span class="fdn"><b>' + L.a + '</b><em>' + L.b + (cond ? ' · ' + esc(itCond(cond)) : '') + '</em>' + (function () { var wm = wfDayMax(k); return wm && wm.g != null ? '<em class="fdw" style="color:' + ({ ok: '#7dd3fc', orange: '#ff9f1a', red: '#ff4d4d', na: '#5b6b7e' })[level(wm.g)] + '">💨 raffiche ' + rk(wm.g) + ' km/h' + (wm.d != null ? ' da ' + cardinal(wm.d) : '') + '</em>' : ''; })() + '</span>' +
+        '<span class="fdn"><b class="fdbx"><span class="fdbn">' + L.a + '</span>' + wfChip(k) + '</b><em>' + L.b + (cond ? ' · ' + esc(itCond(cond)) : '') + '</em></span>' +
         '<span class="fdt"><span class="fdk">' + esc(short(town.s.name)) + '</span>' + (dT ? '<span style="color:' + tcol(num(dT.temperatureMin)) + '">' + rk(num(dT.temperatureMin)) + '°</span><span class="sep">/</span><span style="color:' + tcol(num(dT.temperatureMax)) + '">' + rk(num(dT.temperatureMax)) + '°</span>' : '—') + '</span>' +
         '<span class="fdt hi"><span class="fdk">' + esc(short(high.s.name)) + ' ' + fmtAlt(high.s.alt) + '</span>' + (dH ? '<span style="color:' + tcol(num(dH.temperatureMin)) + '">' + rk(num(dH.temperatureMin)) + '°</span><span class="sep">/</span><span style="color:' + tcol(num(dH.temperatureMax)) + '">' + rk(num(dH.temperatureMax)) + '°</span>' : '—') + '</span>' +
         '<span class="fds">' + (snowMax > 0 ? '<span class="fdsn' + (snowMax >= 5 ? ' big' : '') + '">❄ ' + (snowMax < 1 ? '&lt;1' : Math.round(snowMax)) + '<small>cm</small></span>' : rainMax > 0 ? '<span class="fdrn">💧 ' + rainMax.toFixed(1) + '<small>mm</small></span>' : '<span class="fdnn">asciutto</span>') + tag + '</span>' +
-        '<span class="fdc" aria-hidden="true"></span></button>' +
+        '<span class="fdc" aria-hidden="true"></span>' + wfChip(k, true) + '</button>' +
         '<div class="fdb"><div class="fdin">';
       var cur = null;
       rows.forEach(function (o) {
@@ -1016,6 +1018,14 @@ function dmxWind(opts) {
     var best = null;
     wfc.pts.forEach(function (p) { var b = wfBand(p, dayKey, 0, 24); if (b && b.g != null && (!best || b.g > best.g)) best = { g: b.g, s: b.s, d: b.d, gt: b.gt, p: p }; });
     return best;
+  }
+  var WFCOL = { ok: '#7dd3fc', orange: '#ff9f1a', red: '#ff4d4d', na: '#5b6b7e' };
+  function wfArrow(d, c, sz) { return d == null ? '' : '<svg class="war" viewBox="-8 -8 16 16" width="' + (sz || 18) + '" height="' + (sz || 18) + '" style="transform:rotate(' + Math.round((d + 180) % 360) + 'deg)"><path d="M0,-7 L4,1 L1,0 L1,7 L-1,7 L-1,0 L-4,1 Z" fill="' + c + '"/></svg>'; }
+  function wfChip(k, mob) {
+    var wm = wfDayMax(k); if (!wm || wm.g == null) return '';
+    var lv = level(wm.g), c = WFCOL[lv], w = lv === 'red' ? 'vento forte' : lv === 'orange' ? 'vento moderato' : 'vento debole';
+    if (mob) return '<span class="fdwm lv-' + lv + '" style="--c:' + c + '">' + wfArrow(wm.d, c, 16) + '<b>' + rk(wm.g) + ' km/h</b>' + (wm.d != null ? ' da <b>' + cardinal(wm.d) + '</b>' : '') + ' · ' + w + '</span>';
+    return '<span class="fdwc lv-' + lv + '" style="--c:' + c + '" title="' + w + ': raffiche fino a ' + rk(wm.g) + ' km/h a ' + esc(wm.p.short) + (wm.d != null ? ', da ' + cardinal(wm.d) : '') + ' (MeteoSwiss)">' + wfArrow(wm.d, c, 15) + '<b>' + rk(wm.g) + '</b><small>km/h</small>' + (wm.d != null ? '<i>da ' + cardinal(wm.d) + '</i>' : '') + '</span>';
   }
   function windTomorrow() {
     var el = $('wtm'); if (!el) return;
@@ -1383,7 +1393,7 @@ function dmxWind(opts) {
 
   function loadExtra(force) {
     if (!opts.extraFetcher) return Promise.resolve();
-    if (!force && Date.now() - lastExtra < EXTRA_S * 1000) return Promise.resolve();
+    if (!force && Date.now() - lastExtra < ((wfc || (window.performance && performance.now() > 12e5)) ? EXTRA_S : 60) * 1000) return Promise.resolve();
     return Promise.resolve().then(opts.extraFetcher).then(function (r) { if (r) { extSt = r.stations || []; aval = r.aval || null; if (r.saint) saint = r.saint; if (r.wfc) wfc = r.wfc; lastExtra = Date.now(); } }).catch(function () {});
   }
 
