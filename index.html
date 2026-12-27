@@ -134,7 +134,9 @@ function dmxWind(opts) {
   };
 
   // ---------- helpers ----------
-  var CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  var CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+  var DIRIT = ['Nord', 'Nord-Est', 'Est', 'Sud-Est', 'Sud', 'Sud-Ovest', 'Ovest', 'Nord-Ovest'];
+  function dirIt(d) { return d == null ? '—' : DIRIT[Math.round(((d % 360) + 360) % 360 / 45) % 8]; }
   function num(v) {
     if (v == null || v === '') return null;
     if (typeof v === 'object') v = v.value != null ? v.value : (v.current != null ? v.current : (v.average != null ? v.average : v.avg));
@@ -356,8 +358,8 @@ function dmxWind(opts) {
     '.wtbig{display:flex;align-items:center;gap:8px;font:700 40px/1 ' + MONO + '}.wtbig small{font-size:13px;margin-left:3px;opacity:.75}.war{display:inline-block;vertical-align:middle;flex:none}' +
     '.wtg{margin-top:12px;display:grid;gap:6px}.wtr{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(4,minmax(0,1fr));gap:6px;align-items:center}.wthd span{font:10.5px ' + MONO + ';color:#6b7f95;text-align:center;letter-spacing:.06em}.wthd b{display:block;color:#cfe3f5;font-weight:600;letter-spacing:.1em;text-transform:uppercase}.wthd i{font-style:normal}' +
     '.wtp{font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;color:#eef5fc}.wtp i{display:block;font:normal 11px ' + MONO + ';color:#5b6b7e}' +
-    '.wtc{display:flex;flex-direction:column;align-items:center;gap:1px;background:#0b131d;border:1px solid #14222f;border-left:3px solid var(--c,#1c2c3e);border-radius:5px;padding:6px 4px}.wtc b{font:700 18px ' + MONO + '}.wtc i{font-style:normal;font:10.5px ' + MONO + ';color:#8ba0b6;white-space:nowrap}.wtc.dim{color:#3b4a5c}' +
-    '.wtf{margin-top:10px;font:10.5px ' + MONO + ';color:#5b6b7e}.fdw{font-style:normal;font-weight:600}.wthd em,.wtc em{font-style:normal}.wthd .sh{display:none}' +
+    '.wtc{display:flex;flex-direction:column;align-items:center;gap:1px;background:#0b131d;border:1px solid #14222f;border-left:3px solid var(--c,#1c2c3e);border-radius:5px;padding:6px 4px}.wtc b{font:700 18px ' + MONO + '}.wtc i{font-style:normal;font:10.5px ' + MONO + ';color:#8ba0b6;text-align:center;line-height:1.2}.wtc.dim{color:#3b4a5c}' +
+    '.wtf{margin-top:10px;font:10.5px ' + MONO + ';color:#5b6b7e}.fdw{font-style:normal;font-weight:600}.wthd em,.wtc em{font-style:normal}.wthd .sh{display:none}.wtms{color:#e5e7eb;border:1px solid #2a3a4c;border-radius:3px;padding:0 5px;letter-spacing:.08em}.fdsrc{margin:10px 2px 0;font:11px ' + MONO + ';color:#6b7f95}.fdsrc b{color:#cfe3f5}' +
     '.fdn b.fdbx{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}.fdwc{display:inline-flex;align-items:center;gap:3px;font:600 12.5px ' + MONO + ';color:var(--c);border:1px solid var(--c);border-radius:999px;padding:1px 8px 1px 5px;background:rgba(0,0,0,.25);white-space:nowrap}.fdwc b{font-weight:700;font-size:13.5px}.fdwc small{font-size:10px;opacity:.8}.fdwc i{font-style:normal;margin-left:3px;color:#dbe7f3}.fdwc.lv-ok{border-color:rgba(125,211,252,.35)}.fdwc.lv-red{box-shadow:0 0 10px rgba(255,77,77,.35)}' +
     '.fdwm{display:none}@media (max-width:640px){.fdbx .fdwc{display:none}.fdwm{grid-column:2/-1;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-4px;font:11.5px ' + MONO + ';color:#cfe3f5;border-left:3px solid var(--c);padding:3px 8px;border-radius:4px;background:rgba(0,0,0,.25)}.fdwm b{color:var(--c);font-weight:700}.fdwm .war{margin:-2px 5px 0 0}.fdwm.lv-ok{border-left-color:rgba(125,211,252,.5)}}' +
     '@media (max-width:640px){.wtm{margin:14px 10px 0;padding:12px}.wtt{font-size:19px}.wtbig{font-size:32px}.wtr{grid-template-columns:minmax(0,.95fr) repeat(4,minmax(0,1fr));gap:4px}.wtc{padding:5px 2px}.wtc b{font-size:16px}.wtc i{font-size:10px}.wtc .md{display:none}.wthd .lg{display:none}.wthd .sh{display:inline}.wthd span{font-size:9.5px}.wtp{font-size:12px;overflow-wrap:anywhere}.wtp i{font-size:10px}}' +
@@ -814,6 +816,7 @@ function dmxWind(opts) {
       out += '</div></div></div>';
     });
     out += '</div>';
+    if (wfc && wfc.pts && wfc.pts.length) out += '<div class="fdsrc">💨 Previsione del vento: fonte <b>MeteoSwiss</b> · ' + wfc.pts.map(function (p) { return esc(p.short) + ' ' + fmtAlt(p.alt) + ' m'; }).join(', ') + '</div>';
     if (!$('fc')._fdl) {
       $('fc')._fdl = true;
       $('fc').addEventListener('click', function (e) {
@@ -849,7 +852,7 @@ function dmxWind(opts) {
     var sx = 0, sy = 0, ss = 0;
     ws.forEach(function (x) { if (x.d == null) return; sx += x.s * Math.sin(x.d * Math.PI / 180); sy += x.s * Math.cos(x.d * Math.PI / 180); ss += x.s; });
     var domD = ss ? (Math.atan2(sx, sy) * 180 / Math.PI + 360) % 360 : null, domS = ws.length ? Math.hypot(sx, sy) / ws.length : null, steady = ss ? Math.hypot(sx, sy) / ss : null;
-    $('wdom').textContent = domD == null ? '—' : 'dominante da ' + cardinal(domD) + ' · ' + rk(domS) + ' km/h · costanza ' + Math.round(steady * 100) + '%';
+    $('wdom').textContent = domD == null ? '—' : 'dominante da ' + dirIt(domD) + ' · ' + rk(domS) + ' km/h · costanza ' + Math.round(steady * 100) + '%';
     // radar
     var S = 420, c = S / 2, R = 168, maxG = 0;
     ws.forEach(function (x) { maxG = Math.max(maxG, x.g || 0, x.s || 0); });
@@ -913,7 +916,7 @@ function dmxWind(opts) {
       '<div class="wbig">' + rk(tv) + '<small>km/h</small><div class="wt2" style="margin-top:6px">' + esc(top.name) + ' · ' + cardinal(top.d) + (tAt ? ' · ' + whenAt(tAt) : '') + '</div></div>' +
       '<div class="wl2">' + hot.map(function (x) {
         var at = (x.g || 0) >= (x.s || 0) ? (x.gAt || x.gMaxAt) : (x.wt ? +x.wt : x.sMaxAt);
-        return '<span class="wst' + (recent(x) ? ' now' : '') + '">' + esc(short(x.name)) + ' <b>' + rk(x.s) + '/' + rk(x.g) + '</b> ' + cardinal(x.d) + (at ? ' <i>' + whenAt(at) + '</i>' : '') + '</span>';
+        return '<span class="wst' + (recent(x) ? ' now' : '') + '">' + esc(short(x.name)) + ' <b>' + rk(x.s) + '/' + rk(x.g) + '</b> da ' + dirIt(x.d) + (at ? ' <i>' + whenAt(at) + '</i>' : '') + '</span>';
       }).join('') + '</div>';
     windFx(b, top.d, tv);
   }
@@ -1024,8 +1027,8 @@ function dmxWind(opts) {
   function wfChip(k, mob) {
     var wm = wfDayMax(k); if (!wm || wm.g == null) return '';
     var lv = level(wm.g), c = WFCOL[lv], w = lv === 'red' ? 'vento forte' : lv === 'orange' ? 'vento moderato' : 'vento debole';
-    if (mob) return '<span class="fdwm lv-' + lv + '" style="--c:' + c + '">' + wfArrow(wm.d, c, 16) + '<b>' + rk(wm.g) + ' km/h</b>' + (wm.d != null ? ' da <b>' + cardinal(wm.d) + '</b>' : '') + ' · ' + w + '</span>';
-    return '<span class="fdwc lv-' + lv + '" style="--c:' + c + '" title="' + w + ': raffiche fino a ' + rk(wm.g) + ' km/h a ' + esc(wm.p.short) + (wm.d != null ? ', da ' + cardinal(wm.d) : '') + ' (MeteoSwiss)">' + wfArrow(wm.d, c, 15) + '<b>' + rk(wm.g) + '</b><small>km/h</small>' + (wm.d != null ? '<i>da ' + cardinal(wm.d) + '</i>' : '') + '</span>';
+    if (mob) return '<span class="fdwm lv-' + lv + '" style="--c:' + c + '">' + wfArrow(wm.d, c, 16) + '<b>' + rk(wm.g) + ' km/h</b>' + (wm.d != null ? ' da <b>' + dirIt(wm.d) + '</b>' : '') + ' · ' + w + '</span>';
+    return '<span class="fdwc lv-' + lv + '" style="--c:' + c + '" title="' + w + ': raffiche fino a ' + rk(wm.g) + ' km/h a ' + esc(wm.p.short) + (wm.d != null ? ', da ' + dirIt(wm.d) : '') + ' (MeteoSwiss)">' + wfArrow(wm.d, c, 15) + '<b>' + rk(wm.g) + '</b><small>km/h</small>' + (wm.d != null ? '<i>da ' + dirIt(wm.d) + '</i>' : '') + '</span>';
   }
   function windTomorrow() {
     var el = $('wtm'); if (!el) return;
@@ -1037,15 +1040,15 @@ function dmxWind(opts) {
     var dayName = tm.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
     var head = lv === 'red' ? 'Domani vento forte' : lv === 'orange' ? 'Domani vento moderato' : 'Domani vento debole';
     var bandTop = null; WBANDS.forEach(function (B) { var b = wfBand(top.p, key, B[0], B[1]); if (b && b.g === top.g && !bandTop) bandTop = B; });
-    var s = '<div class="wth"><div><div class="wtk">VENTO DOMANI · ' + esc(dayName) + '</div><div class="wtt" style="color:' + col[lv] + '">' + head + '</div>' +
-      '<div class="wts">raffiche fino a <b style="color:' + col[lv] + '">' + rk(top.g) + ' km/h</b> a ' + esc(top.p.short) + (top.d != null ? ' da <b>' + cardinal(top.d) + '</b>' : '') + (bandTop ? ' · ' + bandTop[2].toLowerCase() + ' (' + bandTop[3] + ')' : '') + '</div></div>' +
+    var s = '<div class="wth"><div><div class="wtk">VENTO DOMANI · ' + esc(dayName) + ' · <span class="wtms">previsione MeteoSwiss</span></div><div class="wtt" style="color:' + col[lv] + '">' + head + '</div>' +
+      '<div class="wts">raffiche fino a <b style="color:' + col[lv] + '">' + rk(top.g) + ' km/h</b> a ' + esc(top.p.short) + (top.d != null ? ' da <b>' + dirIt(top.d) + '</b>' : '') + (bandTop ? ' · ' + bandTop[2].toLowerCase() + ' (' + bandTop[3] + ')' : '') + '</div></div>' +
       '<div class="wtbig" style="color:' + col[lv] + '">' + arrow(top.d, col[lv]).replace('width="18" height="18"', 'width="44" height="44"') + '<span>' + rk(top.g) + '<small>km/h</small></span></div></div>';
     s += '<div class="wtg"><div class="wtr wthd"><span></span>' + WBANDS.map(function (B) { return '<span><b><em class="lg">' + B[2] + '</em><em class="sh">' + B[4] + '</em></b><i>' + B[3] + '</i></span>'; }).join('') + '</div>';
     wfc.pts.forEach(function (p) {
       s += '<div class="wtr"><span class="wtp">' + esc(p.short) + '<i>' + fmtAlt(p.alt) + ' m</i></span>' + WBANDS.map(function (B) {
         var b = wfBand(p, key, B[0], B[1]); if (!b) return '<span class="wtc dim">—</span>';
         var c = col[level(b.g)];
-        return '<span class="wtc" style="--c:' + c + '">' + arrow(b.d, c) + '<b style="color:' + c + '">' + rk(b.g) + '</b><i>' + (b.d != null ? 'da ' + cardinal(b.d) : '') + (b.s != null ? '<em class="md"> · medio ' + rk(b.s) + '</em>' : '') + '</i></span>';
+        return '<span class="wtc" style="--c:' + c + '">' + arrow(b.d, c) + '<b style="color:' + c + '">' + rk(b.g) + '</b><i>' + (b.d != null ? 'da ' + dirIt(b.d) : '') + (b.s != null ? '<em class="md"> · medio ' + rk(b.s) + '</em>' : '') + '</i></span>';
       }).join('') + '</div>';
     });
     s += '</div><div class="wtf">numeri = raffica massima prevista (km/h) · freccia = verso cui soffia · fonte: MeteoSwiss, previsioni locali ' + (wfc.run ? 'delle ' + hhmm(new Date(wfc.run)) : '') + '</div>';
@@ -1076,7 +1079,7 @@ function dmxWind(opts) {
     function k(l, v, u, sub, col, cls) { return '<div class="k' + (cls ? ' ' + cls : '') + '" style="--i:' + (ki++) + (col ? ';--kc:' + col : '') + '"><div class="kl">' + l + '</div><div class="kv"' + (col ? ' style="color:' + col + '"' : '') + '>' + cu('k' + l, String(v)) + (u ? '<small>' + u + '</small>' : '') + '</div><div class="ks">' + (sub || '&nbsp;') + '</div></div>'; }
     var lc = { ok: '#fff', orange: '#ff9f1a', red: '#ff4d4d', na: '#fff' };
     $('kpi').innerHTML =
-      k('Raffica ultima ora', topG ? rk(topG.g) : '—', 'km/h', topG ? esc(topG.name) + ' · ' + cardinal(topG.d) + (topG.gAt || topG.gMaxAt ? ' · ' + whenAt(topG.gAt || topG.gMaxAt) : '') : '', topG ? lc[level(topG.g)] : null, topG && level(topG.g) === 'red' ? 'al' : '') +
+      k('Raffica ultima ora', topG ? rk(topG.g) : '—', 'km/h', topG ? esc(topG.name) + ' · da ' + dirIt(topG.d) + (topG.gAt || topG.gMaxAt ? ' · ' + whenAt(topG.gAt || topG.gMaxAt) : '') : '', topG ? lc[level(topG.g)] : null, topG && level(topG.g) === 'red' ? 'al' : '') +
       k('Medio ora', topS ? rk(topS.s) : '—', 'km/h', topS ? esc(topS.name) + (topS.wt ? ' · ' + whenAt(+topS.wt) : '') : '', topS ? lc[level(topS.s)] : null) +
       k('Allerta vento', '<span style="color:#ff4d4d">' + red + '</span><span style="color:#3b4a5c"> · </span><span style="color:#ff9f1a">' + or + '</span>', '/' + wn, '&gt;' + cfg.red + ' · &gt;' + cfg.orange + ' km/h', null, red ? 'al' : '') +
       k('Zero termico', rg && rg.zero != null ? Math.round(rg.zero / 10) * 10 : '—', 'm', rg ? 'gradiente ' + (rg.b * 100).toFixed(2) + ' °C/100 m' : 'stima n/d', '#22d3ee') +
