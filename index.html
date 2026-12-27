@@ -36,7 +36,8 @@ html,body{margin:0;background:#05080d;color:#d7e3f0;font:14px/1.5 -apple-system,
 <script>/* Meteo Cervinia Max · public link crypto (shared by the Mac app and the public page)
    - the dashboard snapshot is encrypted with a fresh random key K (AES-GCM 256)
    - K is wrapped once per active personal code: PBKDF2(code, salt, 200k, SHA-256) -> AES-GCM
-   - visitors' names are sent encrypted to the Mac (ECDH P-256 + AES-GCM), never in clear */
+   - visitors' names are sent encrypted to the Mac (ECDH P-256 + AES-GCM), never in clear
+   - once a code is registered on a device, K is wrapped only for that device's key (ECDH P-256, private key never leaves the device) */
 (function (G) {
   const C = G.crypto.subtle, enc = new TextEncoder(), dec = new TextDecoder();
   const ITER = 200000;
@@ -54,13 +55,31 @@ html,body{margin:0;background:#05080d;color:#d7e3f0;font:14px/1.5 -apple-system,
   async function gcmDec(key, o) { return new Uint8Array(await C.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, key, unb64(o.ct))); }
 
   // Mac: build the public payload. codeKeys = [CryptoKey...] already derived with salt.
-  async function seal(snapshot, saltB64, codeKeys, extra) {
+  async function seal(snapshot, saltB64, codeKeys, extra, devs) {
     const raw = rnd(32), K = await C.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
     const data = await gcmEnc(K, enc.encode(JSON.stringify(snapshot)));
     const keys = []; for (const ck of codeKeys) keys.push(await gcmEnc(ck, raw));
     // shuffle so the order does not reveal which code is which
     for (let i = keys.length - 1; i > 0; i--) { const j = rnd(1)[0] % (i + 1); [keys[i], keys[j]] = [keys[j], keys[i]]; }
-    return Object.assign({ v: 1, t: Date.now(), closed: false, salt: saltB64, data, keys }, extra || {});
+    const dkeys = []; for (const d of devs || []) { try { dkeys.push(Object.assign({ id: d.id }, await wrapDev(d.pub, raw))); } catch (e) { /* bad key: skip */ } }
+    return Object.assign({ v: 2, t: Date.now(), closed: false, salt: saltB64, data, keys, dkeys }, extra || {});
+  }
+  // devices: id = short hash of the public key; K wrapped with ECDH(ephemeral, device public key)
+  const ecPub = (j) => C.importKey('jwk', { kty: 'EC', crv: 'P-256', x: j.x, y: j.y, ext: true }, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  async function devId(pubJwk) { const h = new Uint8Array(await C.digest('SHA-256', enc.encode('mcmdev:' + pubJwk.x + '.' + pubJwk.y))); let s = ''; for (let i = 0; i < 8; i++) s += ('0' + h[i].toString(16)).slice(-2); return s; }
+  async function wrapDev(pubJwk, raw) {
+    const pub = await ecPub(pubJwk), eph = await C.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
+    const k = await C.deriveKey({ name: 'ECDH', public: pub }, eph.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    const e = await C.exportKey('jwk', eph.publicKey);
+    return Object.assign({ e: { x: e.x, y: e.y } }, await gcmEnc(k, raw));
+  }
+  async function openDev(payload, did, privKey) {
+    const w = (payload.dkeys || []).find((x) => x.id === did); if (!w || !privKey) return null;
+    try {
+      const k = await C.deriveKey({ name: 'ECDH', public: await ecPub(w.e) }, privKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const raw = await gcmDec(k, w), K = await C.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      return JSON.parse(dec.decode(await gcmDec(K, payload.data)));
+    } catch (e) { return null; }
   }
   // page: open with a derived code key; returns the snapshot or null if the code is not valid
   async function open(payload, ck) {
@@ -90,7 +109,7 @@ html,body{margin:0;background:#05080d;color:#d7e3f0;font:14px/1.5 -apple-system,
     const k = await C.deriveKey({ name: 'ECDH', public: pub }, priv, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     return JSON.parse(dec.decode(await gcmDec(k, msg)));
   }
-  G.MCMPub = { ITER, b64, unb64, rnd, normCode, newCode, codeKey, seal, open, newVisitorKeys, sealVisit, openVisit };
+  G.MCMPub = { ITER, b64, unb64, rnd, normCode, newCode, codeKey, seal, open, newVisitorKeys, sealVisit, openVisit, devId, wrapDev, openDev };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -816,7 +835,7 @@ function dmxWind(opts) {
       out += '</div></div></div>';
     });
     out += '</div>';
-    if (wfc && wfc.pts && wfc.pts.length) out += '<div class="fdsrc">💨 Previsione del vento: fonte <b>MeteoSwiss</b> · ' + wfc.pts.map(function (p) { return esc(p.short) + ' ' + fmtAlt(p.alt) + ' m'; }).join(', ') + '</div>';
+    if (wfc && wfc.pts && wfc.pts.length) out += '<div class="fdsrc">💨 Previsione del vento: fonte <b>MeteoSwiss</b> · ' + wfc.pts.slice().sort(function (a, b) { return (b.alt || 0) - (a.alt || 0); }).map(function (p) { return esc(p.short) + ' ' + fmtAlt(p.alt) + ' m'; }).join(', ') + '</div>';
     if (!$('fc')._fdl) {
       $('fc')._fdl = true;
       $('fc').addEventListener('click', function (e) {
@@ -1044,14 +1063,14 @@ function dmxWind(opts) {
       '<div class="wts">raffiche fino a <b style="color:' + col[lv] + '">' + rk(top.g) + ' km/h</b> a ' + esc(top.p.short) + (top.d != null ? ' da <b>' + dirIt(top.d) + '</b>' : '') + (bandTop ? ' · ' + bandTop[2].toLowerCase() + ' (' + bandTop[3] + ')' : '') + '</div></div>' +
       '<div class="wtbig" style="color:' + col[lv] + '">' + arrow(top.d, col[lv]).replace('width="18" height="18"', 'width="44" height="44"') + '<span>' + rk(top.g) + '<small>km/h</small></span></div></div>';
     s += '<div class="wtg"><div class="wtr wthd"><span></span>' + WBANDS.map(function (B) { return '<span><b><em class="lg">' + B[2] + '</em><em class="sh">' + B[4] + '</em></b><i>' + B[3] + '</i></span>'; }).join('') + '</div>';
-    wfc.pts.forEach(function (p) {
+    wfc.pts.slice().sort(function (a, b) { return (b.alt || 0) - (a.alt || 0); }).forEach(function (p) {
       s += '<div class="wtr"><span class="wtp">' + esc(p.short) + '<i>' + fmtAlt(p.alt) + ' m</i></span>' + WBANDS.map(function (B) {
         var b = wfBand(p, key, B[0], B[1]); if (!b) return '<span class="wtc dim">—</span>';
         var c = col[level(b.g)];
         return '<span class="wtc" style="--c:' + c + '">' + arrow(b.d, c) + '<b style="color:' + c + '">' + rk(b.g) + '</b><i>' + (b.d != null ? 'da ' + dirIt(b.d) : '') + (b.s != null ? '<em class="md"> · medio ' + rk(b.s) + '</em>' : '') + '</i></span>';
       }).join('') + '</div>';
     });
-    s += '</div><div class="wtf">numeri = raffica massima prevista (km/h) · freccia = verso cui soffia · fonte: MeteoSwiss, previsioni locali ' + (wfc.run ? 'delle ' + hhmm(new Date(wfc.run)) : '') + '</div>';
+    s += '</div><div class="wtf">numeri = raffica massima prevista (km/h) · freccia = verso cui soffia · fonte: MeteoSwiss · previsioni locali (Svizzera) e modello ICON-CH2 (Valle d\'Aosta)' + '</div>';
     el.className = 'wtm lv-' + lv; el.innerHTML = s; el.style.display = '';
   }
   function avalBanner() {
@@ -2029,18 +2048,62 @@ window.MCMWind = (function () {
 })();
 
 </script>
-<script>/* Meteo Cervinia Max · public page boot: access gate (name, surname, personal code), encrypted data, visitor log */
+<script>/* Meteo Cervinia Max · public page boot: access gate (name, surname, personal code), one device per code, encrypted data, visitor log */
 (function () {
   const RAW = 'https://raw.githubusercontent.com/maximiliannoussan-blip/meteo-cervinia/data/data.json';
   const REFRESH_MS = 120000, LS = 'mcm_pub_me';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let lastPayload = null, typed = null, me = null, ck = null, apply = null, pending = null, mounted = false, timer = null, logged = false;
+  let lastPayload = null, typed = null, me = null, ck = null, apply = null, pending = null, mounted = false, timer = null, logged = false, dev = null, enrolled = false, enrSent = false;
 
   function sheet(html) { const s = $('sheet'); s.innerHTML = '<div class="card">' + html + '</div>'; s.hidden = false; }
   function hideSheet() { $('sheet').hidden = true; }
   const lsGet = () => { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } };
   const lsSet = (v) => { try { v ? localStorage.setItem(LS, JSON.stringify(v)) : localStorage.removeItem(LS); } catch (e) {} };
+
+  // this device's key: private key created here, kept in the browser, never sent anywhere
+  function idb() { return new Promise((res, rej) => { const r = indexedDB.open('mcm-pub', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  async function devKey() {
+    const S = crypto.subtle, gen = (ext) => S.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, ext, ['deriveKey']);
+    const pubOf = async (kp) => { const j = await S.exportKey('jwk', kp.publicKey); return { x: j.x, y: j.y }; };
+    let v = null;
+    try {
+      const db = await idb();
+      v = await new Promise((res, rej) => { const t = db.transaction('k').objectStore('k').get('dev'); t.onsuccess = () => res(t.result || null); t.onerror = () => rej(t.error); });
+      if (!v || !v.priv || !v.pub) {
+        const kp = await gen(false); v = { priv: kp.privateKey, pub: await pubOf(kp), at: Date.now() };
+        await new Promise((res, rej) => { const t = db.transaction('k', 'readwrite'); t.objectStore('k').put(v, 'dev'); t.oncomplete = res; t.onerror = () => rej(t.error); });
+      }
+    } catch (e) {
+      // no IndexedDB (private mode…): keep the key in localStorage instead
+      try {
+        const j = JSON.parse(localStorage.getItem(LS + '_dev') || 'null');
+        if (j && j.d) v = { priv: await S.importKey('jwk', j, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']), pub: { x: j.x, y: j.y } };
+        else { const kp = await gen(true), pj = await S.exportKey('jwk', kp.privateKey); localStorage.setItem(LS + '_dev', JSON.stringify(pj)); v = { priv: kp.privateKey, pub: await pubOf(kp) }; }
+      } catch (x) { return null; }
+    }
+    v.id = await MCMPub.devId(v.pub);
+    return v;
+  }
+  function devLabel() {
+    const u = navigator.userAgent;
+    const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(u) ? 'Android' : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'dispositivo';
+    const br = /EdgA?\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'browser';
+    return os + ' · ' + br;
+  }
+  async function tryOpen(payload) {
+    if (dev && payload.dkeys && payload.dkeys.length) { const s = await MCMPub.openDev(payload, dev.id, dev.priv); if (s) { enrolled = true; return s; } }
+    if (ck) { const s = await MCMPub.open(payload, ck); if (s) return s; }
+    return null;
+  }
+  async function toMac(payload, obj) {
+    if (!payload || !payload.vt || !payload.vpub) return false;
+    try { const msg = await MCMPub.sealVisit(payload.vpub, obj); const r = await fetch('https://ntfy.sh/' + encodeURIComponent(payload.vt), { method: 'POST', body: JSON.stringify(msg) }); return r.ok; } catch (e) { return false; }
+  }
+  function sendEnroll(payload) {
+    if (enrolled || enrSent || !dev || !me || !me.code) return; enrSent = true;
+    toMac(payload, { k: 'enr', n: me.nome + ' ' + me.cognome, c: MCMPub.normCode(me.code), did: dev.id, dpub: dev.pub, dv: devLabel(), t: Date.now() });
+  }
 
   async function fetchPayload() {
     const r = await fetch(RAW + '?t=' + Date.now(), { cache: 'no-store' });
@@ -2058,14 +2121,14 @@ window.MCMWind = (function () {
       '<label for="gc">Cognome</label><input id="gc" name="family-name" autocomplete="family-name" required value="' + esc(p.cognome || '') + '">' +
       '<label for="gk">Codice personale</label><input id="gk" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" required>' +
       '<div class="row"><button class="pri" id="gb" type="submit">Entra</button></div></form>' +
-      '<p style="font-size:12px;color:#6b7f95;margin-top:14px">Nome e cognome vengono registrati da Cervino S.p.A. a ogni accesso, per sapere chi consulta i dati delle stazioni meteo.</p>');
+      '<p style="font-size:12px;color:#6b7f95;margin-top:14px">Il codice è personale e vale per <b>un solo dispositivo</b>: il primo su cui lo usi resta abbinato. Nome e cognome vengono registrati da Cervino S.p.A. a ogni accesso, per sapere chi consulta i dati delle stazioni meteo.</p>');
     $('gf').onsubmit = async (e) => {
       e.preventDefault();
       const nome = $('gn').value.trim(), cognome = $('gc').value.trim(), code = $('gk').value.trim();
       typed = { nome, cognome };
       if (!nome || !cognome || MCMPub.normCode(code).length < 8) return gate('Compila nome, cognome e il codice di 8 caratteri.');
       $('gb').disabled = true; $('gb').textContent = 'Verifica…';
-      enter({ nome, cognome, code });
+      enter({ nome, cognome, code }, true);
     };
   }
 
@@ -2073,15 +2136,23 @@ window.MCMWind = (function () {
     sheet('<div class="kick">METEO // CERVINIA MAX</div><h2>Non disponibile</h2><p>Il link pubblico è chiuso in questo momento. Riprova più tardi.</p>');
   }
 
-  async function enter(cred) {
+  async function enter(cred, typedNow) {
     let payload;
     try { payload = await fetchPayload(); } catch (e) { return gate(/404/.test(e.message) ? 'Il servizio non è ancora attivo: i dati meteo non sono ancora stati pubblicati. Riprova più tardi.' : 'Dati non raggiungibili ora (' + e.message + '). Riprova tra poco.'); }
     if (payload.closed) { closedSheet(); return; }
-    try { ck = await MCMPub.codeKey(cred.code, payload.salt); } catch (e) { return gate('Questo browser non supporta la verifica del codice.'); }
-    const snap = await MCMPub.open(payload, ck);
-    if (!snap) { ck = null; lsSet(me ? Object.assign({}, me, { code: '' }) : null); return gate('Codice non valido o disattivato.'); }
-    me = cred; lsSet(cred);
-    lastPayload = payload; hideSheet(); show(snap); logVisit(payload); fbButton();
+    ck = null;
+    if (cred.code) { try { ck = await MCMPub.codeKey(cred.code, payload.salt); } catch (e) { return gate('Questo browser non supporta la verifica del codice.'); } }
+    refresh.salt = payload.salt;
+    const snap = await tryOpen(payload);
+    if (!snap) {
+      ck = null;
+      if (cred.code && typedNow && dev) toMac(payload, { k: 'try', n: cred.nome + ' ' + cred.cognome, c: MCMPub.normCode(cred.code), did: dev.id, dv: devLabel(), t: Date.now() });
+      lsSet(cred.nome ? { nome: cred.nome, cognome: cred.cognome, code: '' } : null);
+      return gate(cred.code ? 'Codice non valido, disattivato o già registrato su un altro dispositivo. Se hai cambiato telefono o browser, chiedi a Cervino S.p.A. di sbloccare il tuo codice.' : (cred.nome ? 'Questo dispositivo non è più abilitato. Se Cervino S.p.A. ha sbloccato il tuo codice, inseriscilo di nuovo qui sotto.' : ''));
+    }
+    me = cred;
+    lsSet({ nome: cred.nome, cognome: cred.cognome, code: enrolled ? '' : cred.code });
+    lastPayload = payload; hideSheet(); show(snap); logVisit(payload); fbButton(); sendEnroll(payload);
     clearInterval(timer); timer = setInterval(refresh, REFRESH_MS);
   }
 
@@ -2089,10 +2160,12 @@ window.MCMWind = (function () {
     if (document.hidden) return;
     let payload; try { payload = await fetchPayload(); } catch (e) { return; }
     if (payload.closed) { clearInterval(timer); closedSheet(); return; }
-    if (payload.salt && ck && payload.salt !== refresh.salt) { try { ck = await MCMPub.codeKey(me.code, payload.salt); } catch (e) {} }
+    if (payload.salt && ck && me && me.code && payload.salt !== refresh.salt) { try { ck = await MCMPub.codeKey(me.code, payload.salt); } catch (e) {} }
     refresh.salt = payload.salt;
-    const snap = await MCMPub.open(payload, ck);
-    if (!snap) { clearInterval(timer); lsSet(Object.assign({}, me, { code: '' })); gate('Il tuo codice è stato disattivato.'); return; }
+    const wasEnrolled = enrolled, snap = await tryOpen(payload);
+    if (!snap) { clearInterval(timer); lsSet(me ? { nome: me.nome, cognome: me.cognome, code: '' } : null); gate(wasEnrolled ? 'Il tuo accesso è stato revocato.' : 'Il tuo codice è stato disattivato oppure è stato registrato su un altro dispositivo.'); return; }
+    if (enrolled && !wasEnrolled && me) { lsSet({ nome: me.nome, cognome: me.cognome, code: '' }); ck = null; }
+    if (!enrolled) sendEnroll(payload);
     lastPayload = payload; show(snap);
   }
 
@@ -2108,8 +2181,7 @@ window.MCMWind = (function () {
   async function logVisit(payload) {
     if (logged || !payload.vt || !payload.vpub) return; logged = true;
     try {
-      const msg = await MCMPub.sealVisit(payload.vpub, { n: me.nome + ' ' + me.cognome, c: MCMPub.normCode(me.code), t: Date.now(), ua: navigator.userAgent.slice(0, 140) });
-      await fetch('https://ntfy.sh/' + encodeURIComponent(payload.vt), { method: 'POST', body: JSON.stringify(msg) });
+      await toMac(payload, { n: me.nome + ' ' + me.cognome, c: me.code ? MCMPub.normCode(me.code) : '', did: dev ? dev.id : '', dv: devLabel(), t: Date.now(), ua: navigator.userAgent.slice(0, 140) });
     } catch (e) {}
   }
 
@@ -2130,9 +2202,8 @@ window.MCMWind = (function () {
         e.preventDefault(); const m = $('fm').value.trim(); if (!m || !lastPayload) return;
         $('fs').disabled = true; $('fs').textContent = 'Invio…';
         try {
-          const msg = await MCMPub.sealVisit(lastPayload.vpub, { k: 'fb', n: me.nome + ' ' + me.cognome, c: MCMPub.normCode(me.code), m: m.slice(0, 1500), t: Date.now() });
-          const r = await fetch('https://ntfy.sh/' + encodeURIComponent(lastPayload.vt), { method: 'POST', body: JSON.stringify(msg) });
-          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const ok = await toMac(lastPayload, { k: 'fb', n: me.nome + ' ' + me.cognome, c: me.code ? MCMPub.normCode(me.code) : '', did: dev ? dev.id : '', m: m.slice(0, 1500), t: Date.now() });
+          if (!ok) throw new Error('invio');
           sheet('<div class="kick">METEO // CERVINIA MAX</div><h2>Grazie!</h2><p>Il tuo feedback è stato inviato.</p><div class="row"><button class="pri" id="fo" type="button">Torna alla dashboard</button></div>');
           $('fo').onclick = hideSheet;
         } catch (err) { $('fs').disabled = false; $('fs').textContent = 'Riprova'; }
@@ -2144,10 +2215,14 @@ window.MCMWind = (function () {
   window.__c3dTerrainP = fetch('terrain.json').then((r) => r.ok ? r.json() : null).catch(() => null);
   window.dispatchEvent(new Event('c3d-terrain'));
 
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && ck) refresh(); });
-  const saved = lsGet();
-  if (saved && saved.code) { sheet('<div class="kick">METEO // CERVINIA MAX</div><h2>Verifica accesso…</h2>'); me = saved; enter(saved); }
-  else gate('');
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(); });
+  (async () => {
+    sheet('<div class="kick">METEO // CERVINIA MAX</div><h2>Verifica accesso…</h2>');
+    try { dev = await devKey(); } catch (e) { dev = null; }
+    const saved = lsGet();
+    // a registered device opens without the code; otherwise retry the saved code (first registration still pending)
+    if (saved && saved.nome) { me = saved; enter(saved); } else gate('');
+  })();
 })();
 </script>
 </body></html>
